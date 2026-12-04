@@ -17,14 +17,13 @@ export default function AboutUsSection() {
             transition={{ duration: 0.6 }}
             className="md:col-span-5 flex justify-center"
           >
-            <div className="relative group p-8 token-card rounded-card border border-border shadow-card hover:border-accent/40 transition-all duration-300 max-w-[320px] w-full aspect-square flex items-center justify-center">
-              <div className="absolute inset-0 bg-accent/5 rounded-card opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+            <div className="relative group p-6 bg-[#f7f7f7] rounded-card border border-border shadow-card hover:border-accent/40 transition-all duration-300 max-w-[320px] w-full aspect-square flex items-center justify-center">
               <Image
-                src="/digiads-logo.svg"
+                src="/final-logo.jpg"
                 alt="DigiAds Brand Logo"
-                width={200}
-                height={80}
-                className="w-full h-full object-contain max-h-[160px] filter drop-shadow-sm group-hover:scale-105 transition-transform duration-300 select-none"
+                width={392}
+                height={360}
+                className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300 select-none"
               />
             </div>
           </motion.div>

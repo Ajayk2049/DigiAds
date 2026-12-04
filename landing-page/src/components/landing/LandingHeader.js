@@ -19,11 +19,11 @@ export default function LandingHeader({ userPortalUrl }) {
             className="flex items-center space-x-3 group"
           >
             <Image
-              src="/digiads-icon.svg"
+              src="/final-logo.jpg"
               alt="DigiAds Logo"
-              width={32}
-              height={32}
-              className="w-8 h-8 object-contain shrink-0 group-hover:scale-105 transition-transform"
+              width={44}
+              height={40}
+              className="h-10 w-auto object-contain rounded-input shrink-0 group-hover:scale-105 transition-transform"
             />
             <span className="font-outfit text-xl font-bold tracking-tight text-foreground leading-none brandLogo">
               Digi<span className="text-accent">Ads</span>

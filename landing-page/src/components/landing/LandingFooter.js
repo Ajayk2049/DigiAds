@@ -8,7 +8,7 @@ export default function LandingFooter() {
     <footer className="bg-card border-t border-border py-12 px-6">
       <div className="w-full max-w-[1700px] mx-auto px-4 md:px-12 flex flex-col md:flex-row items-center justify-between gap-8 text-sm text-muted-foreground">
         <div className="flex items-center space-x-3">
-          <Image src="/digiads-icon.svg" alt="DigiAds Icon" width={32} height={32} className="w-8 h-8 object-contain shrink-0" />
+          <Image src="/final-logo.jpg" alt="DigiAds Logo" width={44} height={40} className="h-10 w-auto object-contain rounded-input shrink-0" />
           <span className="font-outfit text-lg font-bold text-foreground brandLogo">
             Digi<span className="text-accent">Ads</span>
           </span>
