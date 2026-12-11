@@ -6,8 +6,18 @@ let originalBodyOverflow = '';
 let originalHtmlOverflow = '';
 let originalBodyPaddingRight = '';
 
-// Global stack of currently open modals: array of { instanceId, modalId, depth, onCloseRef }
+// Global stack of currently open modals: array of { instanceId, modalId, depth, onCloseRef, openSeq }
 let modalStack = [];
+
+// Monotonic sequence of modal opens, used to tell whether a modal opened after
+// another modal started closing (modal-to-modal swap in the same commit).
+let modalOpenSequence = 0;
+
+// A programmatic close whose history pop is deferred by one tick, so a modal
+// opening in the same commit can adopt the closing modal's history entry
+// (replaceState) instead of racing its history.back() (which would pop the
+// newly opened modal shut — e.g. PasswordModal -> UpiConfigModal on verify).
+let pendingProgrammaticPop = null; // { instanceId, depth, seqAtSchedule }
 
 function lockScroll() {
   if (typeof document === 'undefined') return;
@@ -63,10 +73,27 @@ export function useModalDismiss(isOpen, onClose, modalId = 'modal', options = {}
     if (!isOpen) {
       // If modal was closed programmatically (e.g. clicking [X], Continue, Cancel)
       // and we had previously pushed a history state, pop it cleanly if history is still at our depth.
+      // The pop is deferred one tick: if another modal opens in the same commit
+      // (swap, e.g. password verified -> UPI config), it adopts this entry via
+      // replaceState and the deferred pop must not fire — it would navigate past
+      // the new modal's entry and close it instantly.
       if (hasPushedState.current && typeof window !== 'undefined') {
         hasPushedState.current = false;
         if (window.history.state && window.history.state._modalDepth === myDepthRef.current) {
-          window.history.back();
+          const myInstanceId = instanceIdRef.current;
+          const myDepth = myDepthRef.current;
+          const seqAtSchedule = modalOpenSequence;
+          pendingProgrammaticPop = { instanceId: myInstanceId, depth: myDepth, seqAtSchedule };
+          setTimeout(() => {
+            // Adopted by a newer modal, or superseded by another close: skip.
+            if (!pendingProgrammaticPop || pendingProgrammaticPop.instanceId !== myInstanceId) return;
+            pendingProgrammaticPop = null;
+            // A modal that opened after we started closing now owns the top entry.
+            if (modalStack.some((m) => m.openSeq > seqAtSchedule)) return;
+            if (window.history.state && window.history.state._modalDepth === myDepth) {
+              window.history.back();
+            }
+          }, 0);
         }
       }
       return;
@@ -78,22 +105,34 @@ export function useModalDismiss(isOpen, onClose, modalId = 'modal', options = {}
     // 2. Generate a unique instance ID and register in global modalStack
     const instanceId = `${modalId}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     instanceIdRef.current = instanceId;
-    const depth = modalStack.length + 1;
+    const openSeq = ++modalOpenSequence;
+
+    // Adopt a sibling modal's deferred history pop (same-commit swap): reuse its
+    // history entry at its depth via replaceState instead of pushState, so no
+    // stray history.back() from the closing modal can pop this modal shut.
+    const adoptPendingPop = Boolean(
+      pushHistory && pendingProgrammaticPop && pendingProgrammaticPop.instanceId !== instanceId
+    );
+    const depth = adoptPendingPop ? pendingProgrammaticPop.depth : modalStack.length + 1;
+    if (adoptPendingPop) pendingProgrammaticPop = null;
     myDepthRef.current = depth;
 
     modalStack.push({
       instanceId,
       modalId,
       depth,
-      onCloseRef
+      onCloseRef,
+      openSeq
     });
 
     // 3. Push history state for mobile back gesture / Android hardware back button
     if (pushHistory && typeof window !== 'undefined') {
-      window.history.pushState(
-        { _modalOpen: true, _modalId: modalId, _modalDepth: depth, _instanceId: instanceId },
-        ''
-      );
+      const historyState = { _modalOpen: true, _modalId: modalId, _modalDepth: depth, _instanceId: instanceId };
+      if (adoptPendingPop) {
+        window.history.replaceState(historyState, '');
+      } else {
+        window.history.pushState(historyState, '');
+      }
       hasPushedState.current = true;
     }
 

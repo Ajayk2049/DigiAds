@@ -75,10 +75,10 @@ export default function MenuTab(props) {
     const currentShift = (selectedMenuShift || '').toLowerCase();
     for (const item of menuItems) {
       if (item.isAllShifts !== true && Array.isArray(item.shifts) && item.shifts.length > 0) {
-        const matchesShift = item.shifts.some(s => (s || '').toLowerCase() === currentShift);
+        const matchesShift = item.shifts.some(s => String(s || '').toLowerCase() === currentShift);
         if (!matchesShift) continue;
       }
-      const catKey = (item.category || '').toLowerCase();
+      const catKey = String(item.category || '').toLowerCase();
       if (!map[catKey]) map[catKey] = [];
       map[catKey].push(item);
     }
@@ -163,7 +163,7 @@ export default function MenuTab(props) {
 
             {/* Add Item */}
             <button
-              onClick={addMenuItem}
+              onClick={() => addMenuItem()}
               className="bg-card hover:bg-muted border border-border/40 text-foreground font-semibold text-xs px-3.5 py-2.5 rounded-xl transition-all flex items-center space-x-1.5 cursor-pointer shadow-sm"
             >
               <Plus className="w-4 h-4" />

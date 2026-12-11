@@ -27,7 +27,7 @@ export default function ManageShiftsModal(props) {
   const handleAddShift = () => {
     const trimmed = newShiftName.trim();
     if (!trimmed) return;
-    if (menuShifts.some(s => s.toLowerCase() === trimmed.toLowerCase())) {
+    if (menuShifts.some(s => String(s).toLowerCase() === trimmed.toLowerCase())) {
       showToast?.('Shift with this name already exists!', 'error');
       return;
     }

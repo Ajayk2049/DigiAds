@@ -415,6 +415,7 @@ class _KioskScreenState extends State<KioskScreen> with WidgetsBindingObserver {
                     setState(() {
                       _tableSession = null;
                       _showOrderDetailsModal = false;
+                      _clearWaiterStatus();
                     });
                     if (_pendingMenuReload && (_isIdle || _cart.value.isEmpty)) {
                       _pendingMenuReload = false;
@@ -1161,6 +1162,17 @@ class _KioskScreenState extends State<KioskScreen> with WidgetsBindingObserver {
     _resetIdleTimer();
   }
 
+  // The waiter badge is tied to the table session: it must vanish whenever the
+  // session ends (table cleared/cancelled/completed), not only when the request
+  // is explicitly serviced. Callers must invoke this inside setState.
+  void _clearWaiterStatus() {
+    _waiterVanishTimer?.cancel();
+    _waiterVanishTimer = null;
+    _showWaiterStatus = false;
+    _waiterStatusText = '';
+    _waiterStatusOption = '';
+  }
+
   void _returnToAds() {
     _cancelAbandonedCartTimer();
     _cart.clear();
@@ -1169,6 +1181,7 @@ class _KioskScreenState extends State<KioskScreen> with WidgetsBindingObserver {
       _isIdle = true;
       _showCart = false;
       _tableSession = null;
+      _clearWaiterStatus();
     });
     _adSync.syncNow();
     _adPlayer.resume();
@@ -1185,9 +1198,14 @@ class _KioskScreenState extends State<KioskScreen> with WidgetsBindingObserver {
   /// completed → dismiss QR and return to ads.
   void _processTableSession(String? jsonStr) {
     if (jsonStr == null || jsonStr.isEmpty) {
-      if (_tableSession != null && _tableSession!['status'] == 'active') {
+      // No session on the server (acked/cleared): drop the session display and
+      // any waiter badge left over from that session.
+      final hadActiveSession =
+          _tableSession != null && _tableSession!['status'] == 'active';
+      if (hadActiveSession || _showWaiterStatus) {
         setState(() {
-          _tableSession = null;
+          if (hadActiveSession) _tableSession = null;
+          _clearWaiterStatus();
         });
       }
       return;
@@ -1227,8 +1245,11 @@ class _KioskScreenState extends State<KioskScreen> with WidgetsBindingObserver {
 
       if (orderStatus == 'cancelled') {
         // Show status bar as "Order Cancelled" for 3 seconds, then vanish. NO Thank You popup.
+        // The table was cleared, so any waiter request badge goes now (the
+        // cleared session may still carry waiterCallStatus 'pending').
         setState(() {
           _tableSession = data;
+          _clearWaiterStatus();
         });
         _cancelledVanishTimer?.cancel();
         _cancelledVanishTimer = Timer(const Duration(seconds: 3), () {
@@ -1236,6 +1257,7 @@ class _KioskScreenState extends State<KioskScreen> with WidgetsBindingObserver {
             setState(() {
               _tableSession = null;
               _showOrderDetailsModal = false;
+              _clearWaiterStatus();
             });
           }
         });
@@ -1263,8 +1285,11 @@ class _KioskScreenState extends State<KioskScreen> with WidgetsBindingObserver {
           return;
         }
 
-        setState(() => _tableSession = null);
-        
+        setState(() {
+          _tableSession = null;
+          _clearWaiterStatus();
+        });
+
         if (prevAmount > 0) {
           // Show Thank You Popup
           BuildContext? dialogContext;

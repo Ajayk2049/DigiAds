@@ -146,6 +146,7 @@ class OrderController {
       if (orderStatus === 'cancelled') {
         order.tableStatus = 'completed';
         order.paymentStatus = 'cancelled';
+        order.waiterCallStatus = 'none';
         notifyDeviceSessionUpdate(order);
         await Order.deleteOne({ _id: order._id });
         return res.status(200).send({
@@ -212,6 +213,7 @@ class OrderController {
         order.tableStatus = 'completed';
         order.orderStatus = 'cancelled';
         order.paymentStatus = 'cancelled';
+        order.waiterCallStatus = 'none';
         order.completedAt = new Date();
 
         notifyDeviceSessionUpdate(order);
@@ -274,6 +276,7 @@ class OrderController {
 
       order.tableStatus = 'completed';
       order.paymentStatus = 'completed';
+      order.waiterCallStatus = 'none';
       if (paymentType && ['CASH', 'UPI'].includes(String(paymentType).toUpperCase())) {
         order.paymentType = String(paymentType).toUpperCase();
       }

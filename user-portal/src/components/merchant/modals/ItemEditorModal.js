@@ -28,7 +28,7 @@ export default function ItemEditorModal(props) {
   const setImageTab = props.setImageTab ?? menu.setImageTab;
   const fileInputRef = props.fileInputRef ?? localFileInputRef;
   const handleModalImageUpload = props.handleModalImageUpload ?? ((e) => menu.handleModalImageUpload(e, auth.token, props.outletId ?? outlet.selectedOutletId));
-  const handleSaveModalItem = props.handleSaveModalItem ?? menu.handleSaveModalItem;
+  const handleSaveModalItem = props.handleSaveModalItem ?? (() => menu.handleSaveModalItem(auth.token, props.outletId ?? outlet.selectedOutletId));
 
   if (!isOpen) return null;
 

@@ -141,7 +141,7 @@ export const useMenuStore = create((set, get) => ({
           draftCategories: loadedCategories,
           popularCategory: loadedPopular,
           draftPopularCategory: loadedPopular,
-          menuShifts: (menuData.shifts && menuData.shifts.length > 0) ? menuData.shifts : get().menuShifts,
+          menuShifts: (menuData.shifts && menuData.shifts.length > 0) ? menuData.shifts.map(s => String(s)) : get().menuShifts,
           activeShift: menuData.activeShift || get().activeShift,
           selectedMenuShift: menuData.activeShift || get().selectedMenuShift,
           takeoutActiveShift: menuData.activeShift || get().takeoutActiveShift,
@@ -198,6 +198,14 @@ export const useMenuStore = create((set, get) => ({
   },
 
   openCreateModal: (category = 'Starters') => {
+    // Guard against non-string arguments (e.g. a click event passed by a
+    // directly-bound onClick handler) and categories the outlet doesn't have:
+    // fall back to the outlet's first real category so the saved item is
+    // actually rendered in a visible section.
+    const categoryNames = (get().menuCategories || []).map(getCategoryName).filter(Boolean);
+    if (typeof category !== 'string' || !category.trim() || (categoryNames.length > 0 && !categoryNames.includes(category))) {
+      category = categoryNames[0] || 'Starters';
+    }
     const { selectedMenuShift, activeShift } = get();
     set({
       editingItemIndex: -1,
@@ -265,7 +273,7 @@ export const useMenuStore = create((set, get) => ({
     });
   },
 
-  handleSaveModalItem: () => {
+  handleSaveModalItem: (token, outletId) => {
     const { modalForm, editingItemIndex, menuItems, selectedMenuShift, activeShift } = get();
     const { showToast } = useUIStore.getState();
 
@@ -319,9 +327,17 @@ export const useMenuStore = create((set, get) => ({
       customizations: cleanedCustomizations
     };
 
+    // Keep the item visible after the modal closes: if it belongs to specific
+    // shifts that aren't the currently-viewed shift, switch the view to its
+    // first shift instead of letting it look "unsaved"/missing from the list.
+    const nextSelectedShift = (itemData.isAllShifts || itemData.shifts.includes(selectedMenuShift))
+      ? selectedMenuShift
+      : itemData.shifts[0];
+
     if (editingItemIndex === -1) {
       set({
         menuItems: [...menuItems, { itemId: `item_${Date.now()}`, ...itemData }],
+        selectedMenuShift: nextSelectedShift,
         isMenuModalOpen: false
       });
     } else {
@@ -329,8 +345,19 @@ export const useMenuStore = create((set, get) => ({
       updated[editingItemIndex] = { ...updated[editingItemIndex], ...itemData };
       set({
         menuItems: updated,
+        selectedMenuShift: nextSelectedShift,
         isMenuModalOpen: false
       });
+    }
+
+    // Persist immediately instead of leaving the item only staged in memory
+    // (a reload, navigation, or menu refetch would silently discard it).
+    // handleSaveMenu surfaces success/failure via toast; on failure the item
+    // stays staged locally and the toolbar "Save Menu" button stays enabled.
+    if (token && outletId) {
+      void get().handleSaveMenu(token, outletId);
+    } else {
+      showToast('Item added locally — click "Save Menu" to publish it.', 'success');
     }
   },
 

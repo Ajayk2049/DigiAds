@@ -72,6 +72,7 @@ class KdsOrderController {
         order.orderStatus = 'cancelled';
         order.tableStatus = 'completed';
         order.paymentStatus = 'cancelled';
+        order.waiterCallStatus = 'none';
 
         // Synchronize across customer tablet kiosk & merchant POS
         notifyDeviceSessionUpdate(order);
